@@ -12,6 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import { fetcher } from "@/lib/fetcher";
+import { getMockTrend } from "@/lib/mockData";
 import type { TrendPoint } from "@/types/airkorea";
 
 interface TrendResponse {
@@ -29,15 +30,20 @@ export function TrendChart({ sidoId }: { sidoId: string }) {
     return <div className="h-64 animate-pulse rounded-lg bg-gray-100 dark:bg-gray-800" />;
   }
 
-  if (error || !data || data.points.length === 0) {
+  // 실제 추이를 못 불러와도 가상 데이터로 대체해 차트가 비어 보이지 않게 한다.
+  const usingMockData = (!data || data.points.length === 0) && !!error;
+  const points = data && data.points.length > 0 ? data.points : usingMockData ? getMockTrend(sidoId) : [];
+  const stationName = data?.stationName ?? "예시 측정소";
+
+  if (points.length === 0) {
     return (
       <p className="text-sm text-gray-500 dark:text-gray-400">
-        24시간 추이 정보를 불러오지 못했습니다. {error?.message}
+        24시간 추이 정보를 불러오지 못했습니다.
       </p>
     );
   }
 
-  const chartData = data.points.map((p) => ({
+  const chartData = points.map((p) => ({
     time: p.dataTime.slice(11, 16),
     PM10: p.pm10Value,
     "PM2.5": p.pm25Value,
@@ -46,7 +52,8 @@ export function TrendChart({ sidoId }: { sidoId: string }) {
   return (
     <div>
       <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-50">
-        24시간 추이 <span className="font-normal text-gray-400">· {data.stationName} 측정소</span>
+        24시간 추이 <span className="font-normal text-gray-400">· {stationName} 측정소</span>
+        {usingMockData && <span className="ml-1 font-normal text-amber-600 dark:text-amber-400">(예시)</span>}
       </h3>
       <div className="mt-2 h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">

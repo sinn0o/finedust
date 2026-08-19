@@ -9,6 +9,7 @@ import { CityDetailPanel } from "./CityDetailPanel";
 import { SummaryBanner } from "./SummaryBanner";
 import { fetcher } from "@/lib/fetcher";
 import { compareCitiesByGrade } from "@/lib/grade";
+import { getMockCities } from "@/lib/mockData";
 import type { CityAirQuality } from "@/types/airkorea";
 
 interface RealtimeResponse {
@@ -30,7 +31,14 @@ export function Dashboard() {
     { refreshInterval: AUTO_REFRESH_MS, revalidateOnFocus: false }
   );
 
-  const cities = useMemo(() => data?.cities ?? [], [data]);
+  // 실시간 데이터를 못 불러와도(서비스키 미설정, 게이트웨이 오류 등) 지도가 비어 보이지
+  // 않도록 가상(mock) 데이터로 대체한다. 로딩 중일 때는 표시하지 않는다.
+  const usingMockData = !isLoading && !!error;
+  const cities = useMemo(() => {
+    if (data?.cities) return data.cities;
+    if (usingMockData) return getMockCities();
+    return [];
+  }, [data, usingMockData]);
 
   const citiesById = useMemo(
     () => Object.fromEntries(cities.map((c) => [c.sidoId, c])) as Record<string, CityAirQuality | undefined>,
@@ -63,16 +71,16 @@ export function Dashboard() {
         </div>
       )}
 
-      {error && !isLoading && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-          실시간 대기질 정보를 불러오지 못했습니다: {error.message}
+      {usingMockData && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+          실시간 대기질 정보를 불러오지 못해 예시(가상) 데이터를 표시하고 있습니다: {error.message}
           <button type="button" onClick={() => mutate()} className="ml-2 underline">
             다시 시도
           </button>
         </div>
       )}
 
-      {!isLoading && !error && (
+      {!isLoading && (
         <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
           <div className="space-y-4">
             <div
