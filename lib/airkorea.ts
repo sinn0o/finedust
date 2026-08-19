@@ -39,9 +39,11 @@ async function airkoreaGet<TItem>(
   });
   const url = `${BASE_URL}/${operation}?${search.toString()}`;
 
-  // 에어코리아 게이트웨이가 SERVICETIMEOUT_ERROR를 자주(때로는 연속으로) 반환하는
-  // 것으로 확인되어, 넉넉한 재시도 횟수 + 점증 대기로 흡수한다.
-  const maxAttempts = 5;
+  // 에어코리아 게이트웨이가 SERVICETIMEOUT_ERROR를 종종 반환하는 것으로 확인되어
+  // 재시도로 흡수하되, 시/도당 재시도가 많으면(17개 시/도 × N회) 실패 시 일일 호출
+  // 한도(LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR)를 순식간에 소진하므로
+  // 과하지 않게 제한한다. 실패 자체도 lib/cache.ts에서 짧게 캐시해 재요청 폭주를 막는다.
+  const maxAttempts = 3;
   let lastError: unknown;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
