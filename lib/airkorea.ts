@@ -32,12 +32,14 @@ async function airkoreaGet<TItem>(
     throw new AirKoreaApiError("AIRKOREA_SERVICE_KEY가 설정되지 않았습니다 (.env.local 확인).");
   }
 
+  // serviceKey는 공공데이터포털의 "인코딩(Encoding)" 키(이미 URL percent-encoding된 값)를
+  // 그대로 사용한다. URLSearchParams에 넣으면 %가 다시 인코딩(%25...)되어 키가 깨지므로
+  // 반드시 쿼리 문자열에 직접 붙이고, 나머지 파라미터만 URLSearchParams로 인코딩한다.
   const search = new URLSearchParams({
-    serviceKey,
     returnType: "json",
     ...params,
   });
-  const url = `${BASE_URL}/${operation}?${search.toString()}`;
+  const url = `${BASE_URL}/${operation}?serviceKey=${serviceKey}&${search.toString()}`;
 
   // 에어코리아 게이트웨이가 SERVICETIMEOUT_ERROR를 종종 반환하는 것으로 확인되어
   // 재시도로 흡수하되, 시/도당 재시도가 많으면(17개 시/도 × N회) 실패 시 일일 호출
